@@ -1,0 +1,11 @@
+let ctx: AudioContext | null = null, on = true, noise: AudioBuffer | null = null;
+export const setSound = (v: boolean) => { on = v; };
+export function wake() { try { ctx ??= new AudioContext(); void ctx.resume(); if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { /* sem áudio */ } }
+function burst(f: number, q: number, dur: number, vol: number, type: BiquadFilterType = 'bandpass', at = 0) { if (!ctx || !noise || !on) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); s.connect(fl).connect(g).connect(ctx.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur); }
+function tone(f: number, dur: number, vol: number) { if (!ctx || !on) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur); }
+export const sfx = {
+  hit(v: number, slice: boolean) { const p = Math.min(1, v / 55); burst(slice ? 2600 : 900 + p * 700, 1.2, 0.07, 0.25 + p * 0.5); tone(slice ? 260 : 190 + p * 90, 0.08, 0.2 + p * 0.3); },
+  bounce(s: string) { if (s === 'C') burst(500, 0.7, 0.09, 0.16, 'lowpass'); else if (s === 'G') burst(320, 0.6, 0.06, 0.16, 'lowpass'); else { burst(1300, 1, 0.04, 0.14); tone(150, 0.05, 0.12); } },
+  net() { burst(300, 0.8, 0.18, 0.3, 'lowpass'); },
+  crowd(tier: number, big: boolean) { if (!tier) { if (big) for (let i = 0; i < 6; i++) burst(1500, 1.5, 0.05, 0.05, 'bandpass', 0.15 + i * 0.13 + Math.random() * 0.05); return; } const n = tier * (big ? 26 : 12); for (let i = 0; i < n; i++) burst(1200 + Math.random() * 900, 1.4, 0.05, 0.035 * tier, 'bandpass', Math.random() * (big ? 1.8 : 0.9)); burst(700, 0.4, big ? 1.8 : 0.8, 0.035 * tier); },
+};

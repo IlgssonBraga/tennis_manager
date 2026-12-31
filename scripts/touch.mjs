@@ -1,0 +1,11 @@
+// Toque real com dois dedos: node scripts/touch.mjs <pasta>
+import puppeteer from 'puppeteer-core'; import { preview } from 'vite'; const out = process.argv[2], srv = await preview({ preview: { port: 4192 } });
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--mute-audio'] }), p = await b.newPage(), zz = (t) => new Promise((r) => setTimeout(r, t)); p.on('pageerror', (e) => console.log('ERRO', String(e)));
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await p.goto(srv.resolvedUrls.local[0]); await zz(600);
+const tap = async (t) => { const h = await p.evaluateHandle((t) => [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim().startsWith(t)), t); await h.asElement().tap(); await zz(350); };
+await tap('Nova carreira'); await tap('Começar carreira'); await p.waitForSelector('main'); await tap('Treino'); await tap('Grama'); await zz(700);
+const box = await p.evaluate(() => { const r = (e) => { const q = e.getBoundingClientRect(); return [q.x, q.y, q.width, q.height].map(Math.round); }; return { pad: r(document.querySelector('.pad')), bts: [...document.querySelectorAll('.sbt button')].map((x) => [x.textContent, ...r(x)]) }; }); console.log(JSON.stringify(box));
+const c = await p.createCDPSession(), T = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) }), inp = () => p.evaluate(() => { const i = window.__qualy.m.e.input; return { mx: i.mx, my: i.my, shot: i.shot, held: i.held }; });
+const px = box.pad[0] + box.pad[2] / 2, py = box.pad[1] + box.pad[3] / 2, k = box.bts[0], bx = k[1] + k[3] / 2, by = k[2] + k[4] / 2;
+const f1 = await p.touchscreen.touchStart(px, py); await f1.move(px + 40, py); await zz(60); console.log('joystick', await inp()); const f2 = await p.touchscreen.touchStart(bx, by); await zz(60); console.log('joystick + golpe', await inp()); await p.screenshot({ path: `${out}/toque.png` }); await f2.end(); await zz(60); console.log('soltou golpe', await inp()); await f1.end(); await zz(60); console.log('soltou tudo', await inp());
+await b.close(); await srv.close(); process.exit(0);
